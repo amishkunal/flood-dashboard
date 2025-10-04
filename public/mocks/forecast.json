@@ -1,0 +1,35 @@
+{
+  "facility_id": "fac-001",
+  "data": [
+    {
+      "date": "2024-02",
+      "predicted_risk": 7.2,
+      "confidence_interval": { "lower": 6.8, "upper": 7.6 }
+    },
+    {
+      "date": "2024-03",
+      "predicted_risk": 8.1,
+      "confidence_interval": { "lower": 7.5, "upper": 8.7 }
+    },
+    {
+      "date": "2024-04",
+      "predicted_risk": 8.8,
+      "confidence_interval": { "lower": 8.2, "upper": 9.4 }
+    },
+    {
+      "date": "2024-05",
+      "predicted_risk": 9.2,
+      "confidence_interval": { "lower": 8.6, "upper": 9.8 }
+    },
+    {
+      "date": "2024-06",
+      "predicted_risk": 8.9,
+      "confidence_interval": { "lower": 8.3, "upper": 9.5 }
+    },
+    {
+      "date": "2024-07",
+      "predicted_risk": 8.4,
+      "confidence_interval": { "lower": 7.8, "upper": 9.0 }
+    }
+  ]
+}

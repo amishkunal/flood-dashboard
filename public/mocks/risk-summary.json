@@ -1,0 +1,12 @@
+{
+  "total_facilities": 5,
+  "coverage_percentage": 94.2,
+  "rmse": 0.85,
+  "mae": 0.62,
+  "avg_runtime_ms": 245,
+  "risk_distribution": {
+    "low": 1,
+    "medium": 2,
+    "high": 2
+  }
+}

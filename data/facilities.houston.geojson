@@ -1,0 +1,44 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "fac-001",
+        "name": "Houston Manufacturing Plant",
+        "type": "manufacturing",
+        "country": "USA"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-95.3698, 29.7604]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "fac-002",
+        "name": "Houston Port Terminal",
+        "type": "port",
+        "country": "USA"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-95.2698, 29.6104]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "fac-003",
+        "name": "Houston Distribution Center",
+        "type": "distribution",
+        "country": "USA"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-95.4698, 29.9104]
+      }
+    }
+  ]
+}

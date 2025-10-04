@@ -1,0 +1,57 @@
+[
+  {
+    "id": "fac-001",
+    "name": "Houston Manufacturing Plant",
+    "latitude": 29.7604,
+    "longitude": -95.3698,
+    "risk_score": 8.5,
+    "risk_level": "high",
+    "region": "north-america",
+    "last_updated": "2024-01-15T10:30:00Z",
+    "address": "1234 Industrial Blvd, Houston, TX 77001"
+  },
+  {
+    "id": "fac-002",
+    "name": "Miami Distribution Center",
+    "latitude": 25.7617,
+    "longitude": -80.1918,
+    "risk_score": 6.2,
+    "risk_level": "medium",
+    "region": "north-america",
+    "last_updated": "2024-01-15T09:15:00Z",
+    "address": "5678 Commerce Way, Miami, FL 33101"
+  },
+  {
+    "id": "fac-003",
+    "name": "Denver Warehouse",
+    "latitude": 39.7392,
+    "longitude": -104.9903,
+    "risk_score": 2.1,
+    "risk_level": "low",
+    "region": "north-america",
+    "last_updated": "2024-01-15T11:45:00Z",
+    "address": "9012 Mountain View Dr, Denver, CO 80202"
+  },
+  {
+    "id": "fac-004",
+    "name": "Amsterdam Processing Facility",
+    "latitude": 52.3676,
+    "longitude": 4.9041,
+    "risk_score": 7.8,
+    "risk_level": "high",
+    "region": "europe",
+    "last_updated": "2024-01-15T08:20:00Z",
+    "address": "Industrieweg 123, 1043 Amsterdam, Netherlands"
+  },
+  {
+    "id": "fac-005",
+    "name": "Tokyo Supply Hub",
+    "latitude": 35.6762,
+    "longitude": 139.6503,
+    "risk_score": 4.3,
+    "risk_level": "medium",
+    "region": "asia-pacific",
+    "last_updated": "2024-01-15T07:30:00Z",
+    "address": "1-1-1 Shibuya, Tokyo 150-0002, Japan"
+  }
+]

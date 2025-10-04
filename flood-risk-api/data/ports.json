@@ -1,0 +1,16 @@
+[
+  {"id":"P001","name":"Port of Houston","type":"port","region":"houston","country":"US","lat":29.728,"lng":-95.262},
+  {"id":"P002","name":"Port of Miami","type":"port","region":"miami","country":"US","lat":25.778,"lng":-80.179},
+  {"id":"P003","name":"Port of Los Angeles","type":"port","region":"los-angeles","country":"US","lat":33.732,"lng":-118.264},
+  {"id":"P004","name":"Port of NY/NJ","type":"port","region":"new-york","country":"US","lat":40.668,"lng":-74.041},
+  {"id":"P005","name":"Port of Rotterdam","type":"port","region":"rotterdam","country":"NL","lat":51.95,"lng":4.13},
+  {"id":"P006","name":"Port of Antwerp-Bruges","type":"port","region":"antwerp","country":"BE","lat":51.264,"lng":4.362},
+  {"id":"P007","name":"Port of Singapore","type":"port","region":"singapore","country":"SG","lat":1.264,"lng":103.84},
+  {"id":"P008","name":"Port of Shanghai","type":"port","region":"shanghai","country":"CN","lat":31.36,"lng":121.62},
+  {"id":"P009","name":"Port of Tokyo/Yokohama","type":"port","region":"tokyo","country":"JP","lat":35.43,"lng":139.67},
+  {"id":"P010","name":"JNPT (Nhava Sheva)","type":"port","region":"mumbai","country":"IN","lat":18.95,"lng":72.95}
+]
+
+
+
+
