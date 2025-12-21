@@ -2,7 +2,7 @@
 
 AI-powered platform that automatically identifies flood risks for supply chain facilities using geographic proximity analysis and machine learning forecasting.
 
-![Dashboard](dashboard.png)
+![Dashboard](dashboard.jpg)
 
 ## What It Does
 
@@ -50,7 +50,7 @@ Flooded Supply Chain Risk Detector helps organizations monitor and mitigate floo
 4. **ML Forecasting** - Trains per-facility XGBoost models on historical flood data
 5. **Visualization** - Dashboard displays risk scores, forecasts, and geographic distribution
 
-![Facility Detail](1.png)
+![Facility Detail](1.jpg)
 
 ## Use Cases
 
