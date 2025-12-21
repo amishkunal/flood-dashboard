@@ -59,62 +59,6 @@ Flooded Supply Chain Risk Detector helps organizations monitor and mitigate floo
 - **Risk Analysts** - Access historical data and forecasting metrics
 - **Executive Leadership** - View high-level risk summaries and distribution analytics
 
-## Quick Start
-
-### Prerequisites
-- Node.js 18+
-- Python 3.12+
-- npm or pnpm
-
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd flood-dashboard
-   ```
-
-2. **Install dependencies**
-   ```bash
-   # Frontend
-   npm install
-   
-   # Backend
-   cd flood-risk-api
-   python3 -m venv venv
-   source venv/bin/activate
-   pip install -r requirements.txt
-   ```
-
-3. **Start the services**
-   ```bash
-   # Terminal 1 - API Server
-   cd flood-risk-api
-   source venv/bin/activate
-   uvicorn main:app --reload --port 8000
-   
-   # Terminal 2 - Frontend
-   npm run dev
-   ```
-
-4. **Access the dashboard**
-   - Frontend: http://localhost:3001
-   - API Docs: http://localhost:8000/docs
-
-### Environment Variables (Optional)
-
-Create `.env.local` for frontend:
-```env
-NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
-NEXT_PUBLIC_API_KEY=dev-key
-NEXT_PUBLIC_MAPBOX_TOKEN=your_mapbox_token  # Optional, for full map functionality
-```
-
-Create `flood-risk-api/.env` for backend:
-```env
-DATABASE_URL=postgresql://user:password@host:port/database  # Optional, defaults to SQLite
-PROJECT_API_KEY=dev-key
-```
 
 ## Project Structure
 
@@ -128,6 +72,3 @@ flood-dashboard/
 └── public/                 # Static assets
 ```
 
-## License
-
-MIT
