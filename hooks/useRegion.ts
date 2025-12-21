@@ -15,10 +15,12 @@ export const useRegion = create<RegionState>()(
       selectedRegion: null,
       regions: [
         { slug: "all", name: "All Regions" },
+        { slug: "houston", name: "Houston, TX" },
+        { slug: "miami", name: "Miami, FL" },
+        { slug: "gujarat", name: "Gujarat, India" },
         { slug: "north-america", name: "North America" },
         { slug: "europe", name: "Europe" },
         { slug: "asia-pacific", name: "Asia Pacific" },
-        { slug: "south-america", name: "South America" },
       ],
       setSelectedRegion: (region) => set({ selectedRegion: region }),
       setRegions: (regions) => set({ regions }),

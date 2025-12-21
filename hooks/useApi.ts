@@ -1,7 +1,7 @@
 import useSWR from "swr"
 import type { Facility, RiskSummary, FloodFrequency, Forecast, ExportResponse, ExportRequest, Report } from "../types"
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ""
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000"
 const IS_DEV = process.env.NEXT_PUBLIC_DEV === "1"
 
 const fetcher = async (url: string) => {
@@ -17,7 +17,7 @@ const fetcher = async (url: string) => {
 
   const response = await fetch(`${API_BASE_URL}${url}`, {
     headers: {
-      "x-api-key": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5mY3Zib3Brc3RhZmZxY25hYXJjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTYxOTMwMjIsImV4cCI6MjA3MTc2OTAyMn0.ph14G-b6NmXkoMafXDYkM9mLpFn-O9Rh3GpfGeRQ1rI"
+      "x-api-key": process.env.NEXT_PUBLIC_API_KEY || "dev-key"
     }
   })
   if (!response.ok) {
@@ -71,16 +71,20 @@ const fetcher = async (url: string) => {
   if (url.includes('/forecast')) {
     const forecast = data.forecast || []
     // Transform API response to match frontend expectations
+    // Scale likelihood (0-1) to risk score (0-10) to match the chart's Y-axis
     return {
       facility_id: url.match(/facility_id=([^&]+)/)?.[1] || '',
-      data: forecast.map((item: any) => ({
-        date: item.date,
-        predicted_risk: item.likelihood,
-        confidence_interval: {
-          lower: Math.max(0, item.likelihood - 0.1),
-          upper: Math.min(1, item.likelihood + 0.1)
+      data: forecast.map((item: any) => {
+        const riskScore = item.likelihood * 10 // Scale 0-1 to 0-10
+        return {
+          date: item.date,
+          predicted_risk: riskScore,
+          confidence_interval: {
+            lower: Math.max(0, (item.likelihood - 0.1) * 10),
+            upper: Math.min(10, (item.likelihood + 0.1) * 10)
+          }
         }
-      }))
+      })
     }
   }
   
@@ -97,7 +101,8 @@ const swrConfig = {
 }
 
 export function useFacilities(region?: string) {
-  const url = region ? `/facilities?region=${region}` : "/facilities"
+  // Pass "all" explicitly when no region is selected to show all facilities
+  const url = region ? `/facilities?region=${region}` : "/facilities?region=all"
   return useSWR<Facility[]>(url, fetcher, {
     ...swrConfig,
     onError: (error) => {
@@ -107,7 +112,8 @@ export function useFacilities(region?: string) {
 }
 
 export function useRiskSummary(region?: string) {
-  const url = region ? `/risk-summary?region=${region}` : "/risk-summary"
+  // Pass "all" explicitly when no region is selected to show all regions summary
+  const url = region ? `/risk-summary?region=${region}` : "/risk-summary?region=all"
   return useSWR<RiskSummary>(url, fetcher, {
     ...swrConfig,
     onError: (error) => {
@@ -165,7 +171,7 @@ export async function exportData(request: ExportRequest): Promise<ExportResponse
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "x-api-key": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5mY3Zib3Brc3RhZmZxY25hYXJjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTYxOTMwMjIsImV4cCI6MjA3MTc2OTAyMn0.ph14G-b6NmXkoMafXDYkM9mLpFn-O9Rh3GpfGeRQ1rI"
+      "x-api-key": process.env.NEXT_PUBLIC_API_KEY || "dev-key"
     },
     body: JSON.stringify(request),
   })

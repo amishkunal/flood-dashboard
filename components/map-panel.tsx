@@ -14,6 +14,7 @@ interface MapPanelProps {
 export function MapPanel({ data, isLoading, onFacilityClick }: MapPanelProps) {
   const mapContainer = useRef<HTMLDivElement>(null)
   const map = useRef<any>(null)
+  const markersRef = useRef<any[]>([])
   const [mapLoaded, setMapLoaded] = useState(false)
   const [mapError, setMapError] = useState<string | null>(null)
 
@@ -22,8 +23,8 @@ export function MapPanel({ data, isLoading, onFacilityClick }: MapPanelProps) {
 
     const mapboxToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN
     if (!mapboxToken) {
-      setMapError("NEXT_PUBLIC_MAPBOX_TOKEN not found. Map will not load.")
-      return
+      console.warn("NEXT_PUBLIC_MAPBOX_TOKEN not found. Map will use default style (may have watermarks).")
+      // Continue anyway - Mapbox will show a watermark but map will work
     }
 
     // Dynamically import mapbox-gl to avoid SSR issues
@@ -31,15 +32,30 @@ export function MapPanel({ data, isLoading, onFacilityClick }: MapPanelProps) {
       try {
         const mapboxgl = await import("mapbox-gl")
 
-        // Set access token
-        mapboxgl.default.accessToken = mapboxToken
+        // Set access token if provided
+        if (mapboxToken) {
+          mapboxgl.default.accessToken = mapboxToken
+        }
 
-        map.current = new mapboxgl.default.Map({
-          container: mapContainer.current!,
-          style: "mapbox://styles/mapbox/light-v11",
-          center: [-95.7129, 37.0902], // Center of US
-          zoom: 3,
-        })
+        // Set access token if provided (required for Mapbox)
+        if (mapboxToken) {
+          mapboxgl.default.accessToken = mapboxToken
+        }
+        
+        // Create map - Mapbox requires a token, but we'll try anyway
+        // If no token, it will show an error which we handle
+        try {
+          map.current = new mapboxgl.default.Map({
+            container: mapContainer.current!,
+            style: mapboxToken ? "mapbox://styles/mapbox/light-v11" : "mapbox://styles/mapbox/streets-v12",
+            center: [-95.7129, 37.0902], // Center of US
+            zoom: 3,
+          })
+        } catch (error) {
+          console.error("Failed to create map:", error)
+          setMapError("Map initialization failed. Please check Mapbox token.")
+          return
+        }
 
         map.current.on("load", () => {
           setMapLoaded(true)
@@ -66,18 +82,40 @@ export function MapPanel({ data, isLoading, onFacilityClick }: MapPanelProps) {
   }, [])
 
   useEffect(() => {
-    if (!map.current || !mapLoaded || !data) return
+    if (!map.current || !mapLoaded) return
+    
+    if (!data || data.length === 0) {
+      console.log("MapPanel: No data to display")
+      return
+    }
+
+    console.log(`MapPanel: Rendering ${data.length} facilities`)
 
     const loadMapboxForMarkers = async () => {
       try {
         const mapboxgl = await import("mapbox-gl")
 
-        // Clear existing markers
+        // Clear existing markers from our ref
+        markersRef.current.forEach((marker) => marker.remove())
+        markersRef.current = []
+
+        // Also clear any orphaned markers
         const existingMarkers = document.querySelectorAll(".mapboxgl-marker")
         existingMarkers.forEach((marker) => marker.remove())
 
         // Add markers for each facility
+        let validCount = 0
         data.forEach((facility) => {
+          // Check for coordinates in both formats (lat/lng or latitude/longitude)
+          const lat = facility.latitude || facility.lat
+          const lng = facility.longitude || facility.lng
+          
+          if (!lat || !lng) {
+            console.warn(`Facility ${facility.id} missing coordinates`, facility)
+            return
+          }
+          
+          validCount++
           const el = document.createElement("div")
           el.className = "facility-marker"
           el.style.width = "12px"
@@ -106,28 +144,39 @@ export function MapPanel({ data, isLoading, onFacilityClick }: MapPanelProps) {
             onFacilityClick?.(facility)
           })
 
-          new mapboxgl.default.Marker(el)
-            .setLngLat([facility.longitude, facility.latitude])
+          const marker = new mapboxgl.default.Marker(el)
+            .setLngLat([lng, lat])
             .setPopup(
               new mapboxgl.default.Popup({ offset: 25 }).setHTML(`
                 <div class="p-2">
                   <h3 class="font-semibold">${facility.name}</h3>
-                  <p class="text-sm text-gray-600">Risk Score: ${facility.risk_score.toFixed(1)}</p>
-                  <p class="text-sm text-gray-600">Level: ${facility.risk_level}</p>
+                  <p class="text-sm text-gray-600">Risk Score: ${facility.risk_score?.toFixed(1) || 'N/A'}</p>
+                  <p class="text-sm text-gray-600">Level: ${facility.risk_level || 'unknown'}</p>
                 </div>
               `),
             )
             .addTo(map.current!)
+          
+          markersRef.current.push(marker)
         })
 
+
         // Fit map to show all facilities
-        if (data.length > 0) {
+        if (validCount > 0) {
           const bounds = new mapboxgl.default.LngLatBounds()
           data.forEach((facility) => {
-            bounds.extend([facility.longitude, facility.latitude])
+            const lat = facility.latitude || facility.lat
+            const lng = facility.longitude || facility.lng
+            if (lat && lng) {
+              bounds.extend([lng, lat])
+            }
           })
-          map.current.fitBounds(bounds, { padding: 50 })
+          if (bounds.isEmpty() === false) {
+            map.current.fitBounds(bounds, { padding: 50 })
+          }
         }
+        
+        console.log(`✅ Added ${validCount} markers to map (${data.length} total facilities)`)
       } catch (error) {
         console.error("Failed to add markers:", error)
       }
@@ -153,9 +202,13 @@ export function MapPanel({ data, isLoading, onFacilityClick }: MapPanelProps) {
   }
 
   return (
-    <div className="w-full h-full relative">
-      <div ref={mapContainer} className="w-full h-full" />
-      {!mapLoaded && (
+    <div className="w-full h-full relative" style={{ minHeight: '400px' }}>
+      <div 
+        ref={mapContainer} 
+        className="w-full h-full" 
+        style={{ width: '100%', height: '100%', minHeight: '400px', position: 'relative' }}
+      />
+      {!mapLoaded && !mapError && (
         <div className="absolute inset-0 flex items-center justify-center bg-muted">
           <Skeleton className="w-full h-full" />
         </div>

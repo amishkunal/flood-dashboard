@@ -37,13 +37,18 @@ export function FrequencyChart({ data, isLoading }: FrequencyChartProps) {
     )
   }
 
-  const chartData = data.data.map((item) => ({
-    ...item,
-    month: new Date(item.date + "-01").toLocaleDateString("en-US", {
-      month: "short",
-      year: "2-digit",
-    }),
-  }))
+  const chartData = data.data.map((item) => {
+    // Parse date - handle both YYYY-MM-DD and YYYY-MM formats
+    const dateStr = item.date.includes('-') ? item.date : item.date + "-01"
+    const date = new Date(dateStr)
+    return {
+      ...item,
+      month: date.toLocaleDateString("en-US", {
+        month: "short",
+        year: "2-digit",
+      }),
+    }
+  })
 
   return (
     <Card>

@@ -1,7 +1,44 @@
-.DS_Store
+# Dependencies
 node_modules/
-dist/
-build/
+venv/
 __pycache__/
 *.pyc
+
+# Environment
 .env
+.env.local
+*.env
+
+# Build outputs
+.next/
+dist/
+build/
+
+# Database files
+*.db
+flood_dashboard.db
+**/flood_dashboard.db
+
+# Logs
+*.log
+api.log
+frontend.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python
+*.pyc
+__pycache__/
+.pytest_cache/
+
+# Temporary files
+*.tmp
+*.temp

@@ -37,13 +37,18 @@ export function ForecastChart({ data, isLoading }: ForecastChartProps) {
     )
   }
 
-  const chartData = data.data.map((item) => ({
-    ...item,
-    month: new Date(item.date + "-01").toLocaleDateString("en-US", {
-      month: "short",
-      year: "2-digit",
-    }),
-  }))
+  const chartData = data.data.map((item) => {
+    // Parse date - handle both YYYY-MM-DD and YYYY-MM formats
+    const dateStr = item.date.includes('-') ? item.date : item.date + "-01"
+    const date = new Date(dateStr)
+    return {
+      ...item,
+      month: date.toLocaleDateString("en-US", {
+        month: "short",
+        year: "2-digit",
+      }),
+    }
+  })
 
   return (
     <Card>
@@ -64,9 +69,9 @@ export function ForecastChart({ data, isLoading }: ForecastChartProps) {
                 borderRadius: "6px",
               }}
               formatter={(value: number, name: string) => {
-                if (name === "predicted_risk") return [value.toFixed(1), "Predicted Risk"]
-                if (name === "confidence_interval.lower") return [value.toFixed(1), "Lower Bound"]
-                if (name === "confidence_interval.upper") return [value.toFixed(1), "Upper Bound"]
+                if (name === "predicted_risk") return [`${value.toFixed(1)}`, "Predicted Risk"]
+                if (name === "confidence_interval.lower") return [`${value.toFixed(1)}`, "Lower Bound"]
+                if (name === "confidence_interval.upper") return [`${value.toFixed(1)}`, "Upper Bound"]
                 return [value, name]
               }}
               labelStyle={{ color: "hsl(var(--foreground))" }}

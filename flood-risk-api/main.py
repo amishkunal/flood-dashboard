@@ -142,7 +142,9 @@ def init_sqlite_db():
 
 def check_key(req: Request):
     key = req.headers.get("x-api-key")
-    if API_KEY and key != API_KEY:
+    # Allow dev-key for local development, or configured API key
+    valid_keys = [API_KEY, "dev-key"]
+    if API_KEY != "dev-key" and key not in valid_keys:
         raise HTTPException(401, "Invalid API key")
 
 # ---------- Models ----------
@@ -152,45 +154,81 @@ class ExportReq(BaseModel):
 
 # ---------- Routes ----------
 @app.get("/facilities")
-def facilities(request: Request, region: str = "north-america"):
+def facilities(request: Request, region: Optional[str] = None):
     check_key(request)
     t0 = time.time()
+    
+    # Handle "all" or None to show all regions
+    if region == "all" or region is None:
+        region_filter = None
+    else:
+        region_filter = region
     
     db_type = get_db_type()
     if db_type == 'sqlite':
         with conn() as c:
             cursor = c.cursor()
-            cursor.execute("""
-                SELECT f.id, f.name, f.type, f.region, f.country, f.lat, f.lng,
-                       rs.risk_level, rs.risk_score, rs.last_updated
-                FROM facilities f
-                LEFT JOIN (
-                  SELECT facility_id, risk_level, risk_score, last_updated
-                  FROM risk_scores r1
-                  WHERE last_updated = (
-                    SELECT MAX(last_updated) FROM risk_scores r2 WHERE r2.facility_id = r1.facility_id
-                  )
-                ) rs ON rs.facility_id = f.id
-                WHERE f.region = ?
-                ORDER BY COALESCE(rs.risk_score, 0) DESC
-            """, (region,))
+            if region_filter:
+                cursor.execute("""
+                    SELECT f.id, f.name, f.type, f.region, f.country, f.lat, f.lng,
+                           rs.risk_level, rs.risk_score, rs.last_updated
+                    FROM facilities f
+                    LEFT JOIN (
+                      SELECT facility_id, risk_level, risk_score, last_updated
+                      FROM risk_scores r1
+                      WHERE last_updated = (
+                        SELECT MAX(last_updated) FROM risk_scores r2 WHERE r2.facility_id = r1.facility_id
+                      )
+                    ) rs ON rs.facility_id = f.id
+                    WHERE f.region = ?
+                    ORDER BY COALESCE(rs.risk_score, 0) DESC
+                """, (region_filter,))
+            else:
+                cursor.execute("""
+                    SELECT f.id, f.name, f.type, f.region, f.country, f.lat, f.lng,
+                           rs.risk_level, rs.risk_score, rs.last_updated
+                    FROM facilities f
+                    LEFT JOIN (
+                      SELECT facility_id, risk_level, risk_score, last_updated
+                      FROM risk_scores r1
+                      WHERE last_updated = (
+                        SELECT MAX(last_updated) FROM risk_scores r2 WHERE r2.facility_id = r1.facility_id
+                      )
+                    ) rs ON rs.facility_id = f.id
+                    ORDER BY COALESCE(rs.risk_score, 0) DESC
+                """)
             rows = cursor.fetchall()
     else:
         with conn() as c, c.cursor() as cur:
-            cur.execute("""
-                select f.id, f.name, f.type, f.region, f.country, f.lat, f.lng,
-                       rs.risk_level, rs.risk_score, rs.last_updated
-                from facilities f
-                left join lateral (
-                  select risk_level, risk_score, last_updated
-                  from risk_scores r
-                  where r.facility_id = f.id
-                  order by last_updated desc
-                  limit 1
-                ) rs on true
-                where f.region = %s
-                order by coalesce(rs.risk_score,0) desc;
-            """, (region,))
+            if region_filter:
+                cur.execute("""
+                    select f.id, f.name, f.type, f.region, f.country, f.lat, f.lng,
+                           rs.risk_level, rs.risk_score, rs.last_updated
+                    from facilities f
+                    left join lateral (
+                      select risk_level, risk_score, last_updated
+                      from risk_scores r
+                      where r.facility_id = f.id
+                      order by last_updated desc
+                      limit 1
+                    ) rs on true
+                    where f.region = %s
+                    order by coalesce(rs.risk_score,0) desc;
+                """, (region_filter,))
+            else:
+                cur.execute("""
+                    select f.id, f.name, f.type, f.region, f.country, f.lat, f.lng,
+                           rs.risk_level, rs.risk_score, rs.last_updated
+                    from facilities f
+                    left join lateral (
+                      select risk_level, risk_score, last_updated
+                      from risk_scores r
+                      where r.facility_id = f.id
+                      order by last_updated desc
+                      limit 1
+                    ) rs on true
+                    order by coalesce(rs.risk_score,0) desc;
+                """)
             rows = cur.fetchall()
     
     dt = int((time.time()-t0)*1000)
@@ -202,54 +240,97 @@ def facilities(request: Request, region: str = "north-america"):
     for r in rows], "runtime_ms": dt}
 
 @app.get("/risk-summary")
-def risk_summary(request: Request, region: str = "north-america"):
+def risk_summary(request: Request, region: Optional[str] = None):
     check_key(request)
+    
+    # Handle "all" or None to show all regions
+    if region == "all" or region is None:
+        region_filter = None
+    else:
+        region_filter = region
+    
     db_type = get_db_type()
     
     if db_type == 'sqlite':
         with conn() as c:
             cursor = c.cursor()
-            cursor.execute("SELECT COUNT(*) FROM facilities WHERE region=?", (region,))
-            total = cursor.fetchone()[0] or 0
-            cursor.execute("""
-              SELECT COALESCE(risk_level,'low') as lvl, COUNT(*)
-              FROM facilities f
-              LEFT JOIN risk_scores r ON r.facility_id=f.id
-              WHERE f.region=?
-              GROUP BY 1
-            """, (region,))
-            dist = {row[0]: row[1] for row in cursor.fetchall()}
+            if region_filter:
+                cursor.execute("SELECT COUNT(*) FROM facilities WHERE region=?", (region_filter,))
+                total = cursor.fetchone()[0] or 0
+                cursor.execute("""
+                  SELECT COALESCE(risk_level,'low') as lvl, COUNT(*)
+                  FROM facilities f
+                  LEFT JOIN risk_scores r ON r.facility_id=f.id
+                  WHERE f.region=?
+                  GROUP BY 1
+                """, (region_filter,))
+                dist = {row[0]: row[1] for row in cursor.fetchall()}
 
-            # Real metrics from forecasts if available
-            cursor.execute("""
-              SELECT AVG(fcast.rmse), AVG(fcast.mae)
-              FROM forecasts fcast
-              JOIN facilities f ON fcast.facility_id = f.id
-              WHERE f.region = ?
-            """, (region,))
+                # Real metrics from forecasts if available
+                cursor.execute("""
+                  SELECT AVG(fcast.rmse), AVG(fcast.mae)
+                  FROM forecasts fcast
+                  JOIN facilities f ON fcast.facility_id = f.id
+                  WHERE f.region = ?
+                """, (region_filter,))
+            else:
+                cursor.execute("SELECT COUNT(*) FROM facilities")
+                total = cursor.fetchone()[0] or 0
+                cursor.execute("""
+                  SELECT COALESCE(risk_level,'low') as lvl, COUNT(*)
+                  FROM facilities f
+                  LEFT JOIN risk_scores r ON r.facility_id=f.id
+                  GROUP BY 1
+                """)
+                dist = {row[0]: row[1] for row in cursor.fetchall()}
+
+                # Real metrics from forecasts if available
+                cursor.execute("""
+                  SELECT AVG(fcast.rmse), AVG(fcast.mae)
+                  FROM forecasts fcast
+                  JOIN facilities f ON fcast.facility_id = f.id
+                """)
             avg_row = cursor.fetchone()
             avg_rmse = float(avg_row[0]) if avg_row and avg_row[0] is not None else None
             avg_mae  = float(avg_row[1]) if avg_row and avg_row[1] is not None else None
     else:
         with conn() as c, c.cursor() as cur:
-            cur.execute("select count(*) from facilities where region=%s", (region,))
-            total = cur.fetchone()[0] or 0
-            cur.execute("""
-              select coalesce(risk_level,'low') as lvl, count(*)
-              from facilities f
-              left join risk_scores r on r.facility_id=f.id
-              where f.region=%s
-              group by 1
-            """, (region,))
-            dist = {row[0]: row[1] for row in cur.fetchall()}
+            if region_filter:
+                cur.execute("select count(*) from facilities where region=%s", (region_filter,))
+                total = cur.fetchone()[0] or 0
+                cur.execute("""
+                  select coalesce(risk_level,'low') as lvl, count(*)
+                  from facilities f
+                  left join risk_scores r on r.facility_id=f.id
+                  where f.region=%s
+                  group by 1
+                """, (region_filter,))
+                dist = {row[0]: row[1] for row in cur.fetchall()}
 
-            # Real metrics from forecasts if available
-            cur.execute("""
-              select avg(fcast.rmse)::float, avg(fcast.mae)::float
-              from forecasts fcast
-              join facilities f on fcast.facility_id = f.id
-              where f.region = %s
-            """, (region,))
+                # Real metrics from forecasts if available
+                cur.execute("""
+                  select avg(fcast.rmse)::float, avg(fcast.mae)::float
+                  from forecasts fcast
+                  join facilities f on fcast.facility_id = f.id
+                  where f.region = %s
+                """, (region_filter,))
+            else:
+                cur.execute("select count(*) from facilities")
+                total = cur.fetchone()[0] or 0
+                cur.execute("""
+                  select coalesce(risk_level,'low') as lvl, count(*)
+                  from facilities f
+                  left join risk_scores r on r.facility_id=f.id
+                  group by 1
+                """)
+                dist = {row[0]: row[1] for row in cur.fetchall()}
+
+                # Real metrics from forecasts if available
+                cur.execute("""
+                  select avg(fcast.rmse)::float, avg(fcast.mae)::float
+                  from forecasts fcast
+                  join facilities f on fcast.facility_id = f.id
+                """)
             avg_row = cur.fetchone()
             avg_rmse = float(avg_row[0]) if avg_row and avg_row[0] is not None else None
             avg_mae  = float(avg_row[1]) if avg_row and avg_row[1] is not None else None

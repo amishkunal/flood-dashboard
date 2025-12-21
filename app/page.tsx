@@ -13,16 +13,18 @@ import type { Facility } from "../types"
 
 export default function Dashboard() {
   const { selectedRegion } = useRegion()
+  // Convert "all" or null to undefined so API returns all regions
+  const regionParam = selectedRegion === "all" || selectedRegion === null ? undefined : selectedRegion
   const {
     data: facilities,
     isLoading: facilitiesLoading,
     error: facilitiesError,
-  } = useFacilities(selectedRegion || undefined)
+  } = useFacilities(regionParam)
   const {
     data: riskSummary,
     isLoading: summaryLoading,
     error: summaryError,
-  } = useRiskSummary(selectedRegion || undefined)
+  } = useRiskSummary(regionParam)
 
   const [selectedFacility, setSelectedFacility] = useState<Facility | null>(null)
   const [panelSizes, setPanelSizes] = useLocalStorage("dashboard-panel-sizes", [60, 40])
