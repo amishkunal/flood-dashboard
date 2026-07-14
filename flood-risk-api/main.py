@@ -92,51 +92,52 @@ def init_sqlite_db():
         # Check if we need to insert sample data
         cursor.execute("SELECT COUNT(*) FROM facilities")
         if cursor.fetchone()[0] == 0:
-            # Insert sample facilities
-            sample_facilities = [
-                ("fac-001", "Houston Manufacturing Plant", "manufacturing", "north-america", "USA", 29.7604, -95.3698),
-                ("fac-002", "Miami Distribution Center", "distribution", "north-america", "USA", 25.7617, -80.1918),
-                ("fac-003", "Denver Warehouse", "warehouse", "north-america", "USA", 39.7392, -104.9903),
-                ("fac-004", "Amsterdam Processing Facility", "processing", "europe", "Netherlands", 52.3676, 4.9041),
-                ("fac-005", "Tokyo Supply Hub", "supply", "asia-pacific", "Japan", 35.6762, 139.6503),
-            ]
-            
-            cursor.executemany(
-                "INSERT INTO facilities (id, name, type, region, country, lat, lng) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                sample_facilities
-            )
-            
-            # Insert sample risk scores
-            risk_levels = ["high", "medium", "low"]
-            for facility_id, _, _, _, _, _, _ in sample_facilities:
-                risk_level = random.choice(risk_levels)
-                risk_score = random.uniform(1.0, 9.0)
-                cursor.execute(
-                    "INSERT INTO risk_scores (facility_id, risk_level, risk_score) VALUES (?, ?, ?)",
-                    (facility_id, risk_level, risk_score)
+            # Scalable synthetic seed (controlled by env vars in flood-risk-api/seed_synthetic_data.py)
+            # This keeps API/UI shapes unchanged while producing a more realistic dataset for ML eval.
+            try:
+                from seed_synthetic_data import seed_sqlite
+                seed_sqlite("flood_dashboard.db")
+                return
+            except Exception as e:
+                # Fallback to tiny sample if the seeder fails for any reason.
+                print("⚠️ Synthetic seeding failed; falling back to minimal sample dataset:", e)
+                sample_facilities = [
+                    ("fac-001", "Houston Manufacturing Plant", "manufacturing", "north-america", "USA", 29.7604, -95.3698),
+                    ("fac-002", "Miami Distribution Center", "distribution", "north-america", "USA", 25.7617, -80.1918),
+                    ("fac-003", "Denver Warehouse", "warehouse", "north-america", "USA", 39.7392, -104.9903),
+                    ("fac-004", "Amsterdam Processing Facility", "processing", "europe", "Netherlands", 52.3676, 4.9041),
+                    ("fac-005", "Tokyo Supply Hub", "supply", "asia-pacific", "Japan", 35.6762, 139.6503),
+                ]
+                cursor.executemany(
+                    "INSERT INTO facilities (id, name, type, region, country, lat, lng) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    sample_facilities
                 )
-            
-            # Insert sample flood history
-            for facility_id, _, _, _, _, _, _ in sample_facilities:
-                for i in range(12):
-                    date = datetime.now() - timedelta(days=30*i)
-                    flood_count = random.randint(0, 5)
+                risk_levels = ["high", "medium", "low"]
+                for facility_id, _, _, _, _, _, _ in sample_facilities:
+                    risk_level = random.choice(risk_levels)
+                    risk_score = random.uniform(1.0, 9.0)
                     cursor.execute(
-                        "INSERT INTO flood_history (facility_id, date, flood_count) VALUES (?, ?, ?)",
-                        (facility_id, date.strftime('%Y-%m-%d'), flood_count)
+                        "INSERT INTO risk_scores (facility_id, risk_level, risk_score) VALUES (?, ?, ?)",
+                        (facility_id, risk_level, risk_score)
                     )
-            
-            # Insert sample forecasts
-            for facility_id, _, _, _, _, _, _ in sample_facilities:
-                for i in range(6):
-                    date = datetime.now() + timedelta(days=30*i)
-                    likelihood = random.uniform(0.1, 0.9)
-                    rmse = random.uniform(0.1, 0.3)
-                    mae = random.uniform(0.05, 0.25)
-                    cursor.execute(
-                        "INSERT INTO forecasts (facility_id, date, likelihood, rmse, mae) VALUES (?, ?, ?, ?, ?)",
-                        (facility_id, date.strftime('%Y-%m-%d'), likelihood, rmse, mae)
-                    )
+                for facility_id, _, _, _, _, _, _ in sample_facilities:
+                    for i in range(12):
+                        date = datetime.now() - timedelta(days=30*i)
+                        flood_count = random.randint(0, 5)
+                        cursor.execute(
+                            "INSERT INTO flood_history (facility_id, date, flood_count) VALUES (?, ?, ?)",
+                            (facility_id, date.strftime('%Y-%m-%d'), flood_count)
+                        )
+                for facility_id, _, _, _, _, _, _ in sample_facilities:
+                    for i in range(6):
+                        date = datetime.now() + timedelta(days=30*i)
+                        likelihood = random.uniform(0.1, 0.9)
+                        rmse = random.uniform(0.1, 0.3)
+                        mae = random.uniform(0.05, 0.25)
+                        cursor.execute(
+                            "INSERT INTO forecasts (facility_id, date, likelihood, rmse, mae) VALUES (?, ?, ?, ?, ?)",
+                            (facility_id, date.strftime('%Y-%m-%d'), likelihood, rmse, mae)
+                        )
         
         conn.commit()
 

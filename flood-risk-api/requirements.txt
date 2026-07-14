@@ -13,3 +13,5 @@ sqlalchemy
 geoalchemy2
 xgboost
 scikit-learn
+matplotlib
+pillow

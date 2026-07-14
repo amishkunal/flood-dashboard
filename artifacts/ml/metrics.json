@@ -1,0 +1,28 @@
+{
+  "model": "xgboost",
+  "rows_train": 5400,
+  "rows_test": 1200,
+  "facilities": 200,
+  "regions": 10,
+  "positive_rate_train": 0.3277777777777778,
+  "positive_rate_test": 0.38083333333333336,
+  "pr_auc": 0.5179499074159568,
+  "brier": 0.21915440566040048,
+  "ece_10": 0.03307234212756158,
+  "rmse": 0.46813930155499706,
+  "mae": 0.4307609502226114,
+  "precision_at_0_5": 0.5952380952380952,
+  "recall_at_0_5": 0.2735229759299781,
+  "f1_at_0_5": 0.37481259370314846,
+  "confusion": {
+    "tp": 125,
+    "fp": 85,
+    "tn": 658,
+    "fn": 332
+  },
+  "train_time_ms": 47.85837500821799,
+  "infer_time_ms": 2.381666097790003,
+  "infer_rows_per_sec": 503848.96569401765,
+  "test_months": 6,
+  "forecast_months": 6
+}
